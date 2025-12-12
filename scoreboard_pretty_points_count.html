@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Team Voting Scoreboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #ffffff;
+      color: #111827;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Full-width app */
+    .app {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+
+    .header h1 { margin: 0; font-size: 2.4rem; }
+
+    .total {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid #2563eb;
+      background: rgba(37,99,235,0.06);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #2563eb;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 4fr 1fr;  /* chart wide, scoring narrow */
+      gap: 20px;
+      width: 100%;
+    }
+
+    /* CHART BOX */
+    .chart-box {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      height: 80vh;      /* keep at 80 as you wanted */
+      min-height: 360px;
+    }
+
+    .chart-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .chart-title-row h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+
+    .chart-inner {
+      flex: 1;
+      height: 100%;             /* stay inside chart-box */
+      margin-top: 8px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px 8px 28px;
+      background: #f9fafb;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      overflow: hidden;         /* prevent bars from spilling out */
+    }
+
+    .bar-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(to top,#2563eb,#60a5fa);
+      box-shadow: 0 6px 12px rgba(37,99,235,0.45);
+      display: flex;
+      justify-content: center;
+      transition: height .2s ease-out;
+    }
+
+    /* Top 3 colors */
+    .bar.gold {
+      background: linear-gradient(to top,#d4af37,#f7e27e);
+      box-shadow: 0 8px 16px rgba(212,175,55,0.5);
+    }
+    .bar.silver {
+      background: linear-gradient(to top,#c0c0c0,#e8e8e8);
+      box-shadow: 0 8px 16px rgba(160,160,160,0.5);
+    }
+    .bar.bronze {
+      background: linear-gradient(to top,#cd7f32,#e8b17a);
+      box-shadow: 0 8px 16px rgba(205,127,50,0.5);
+    }
+
+    .bar-value {
+      margin-top: 4px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 1px 2px rgba(15,23,42,0.7);
+    }
+
+    .bar-label {
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* SIDEBAR */
+    .list-box {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      height: 80vh;
+      min-height: 360px;
+    }
+
+    .team-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .team-row {
+      display: grid;
+      grid-template-columns: auto minmax(0,1.5fr) auto auto auto auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f3f4f6;
+    }
+
+    .rank {
+      padding: 4px 8px;
+      background: #e5e7eb;
+      border-radius: 8px;
+      font-weight: 700;
+      text-align: center;
+      min-width: 30px;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      font-weight: 600;
+    }
+
+    .score-pill {
+      background: #111827;
+      color: white;
+      border-radius: 999px;
+      padding: 4px 10px;
+      text-align: center;
+      font-weight: 700;
+      min-width: 40px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      font-weight: 700;
+    }
+
+    .btn.minus {
+      background: #dc2626;
+    }
+
+    #resetBtn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Finalist Voting</h1>
+      <div class="total">Total votes: <span id="totalVotes">0</span></div>
+    </header>
+
+    <div class="layout">
+      <!-- CHART -->
+      <section class="chart-box">
+        <div class="chart-title-row">
+          <h2>TEAMS</h2>
+          <span id="leaderText">No votes yet</span>
+        </div>
+        <div class="chart-inner" id="chartBars"></div>
+      </section>
+
+      <!-- LIST / CONTROLS -->
+      <section class="list-box">
+        <div class="team-list" id="teamList"></div>
+        <button class="btn btn-secondary" id="resetBtn">Reset All Scores</button>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ------------ DATA ------------
+    var teams = [
+      { id: 0, name: "Team 1", score: 0 },
+      { id: 1, name: "Team 2", score: 0 },
+      { id: 2, name: "Team 3", score: 0 },
+      { id: 3, name: "Team 4", score: 0 },
+      { id: 4, name: "Team 5", score: 0 },
+      { id: 5, name: "Team 6", score: 0 },
+      { id: 6, name: "Team 7", score: 0 },
+      { id: 7, name: "Team 8", score: 0 }
+    ];
+
+    // Counts ONLY +3 clicks
+    var totalTripleVotes = 0;
+
+    var chartBars    = document.getElementById("chartBars");
+    var teamList     = document.getElementById("teamList");
+    var totalVotesEl = document.getElementById("totalVotes");
+    var leaderText   = document.getElementById("leaderText");
+    var resetBtn     = document.getElementById("resetBtn");
+
+    // ------------ RENDER CHART ------------
+    function renderChart() {
+      chartBars.innerHTML = "";
+
+      // Container height in pixels
+      var containerHeight = chartBars.clientHeight || 300;
+      var maxBarHeight = containerHeight - 40;
+      if (maxBarHeight < 60) maxBarHeight = 60;
+      var minBarHeight = 10;
+
+      // Max score
+      var maxScore = 0;
+      for (var i = 0; i < teams.length; i++) {
+        if (teams[i].score > maxScore) maxScore = teams[i].score;
+      }
+      if (maxScore === 0) maxScore = 1;
+
+      // Determine top 3 scores
+      var sorted = teams.slice().sort(function(a, b) {
+        return b.score - a.score;
+      });
+
+      var firstScore = sorted[0] ? sorted[0].score : 0;
+      var secondScore = null;
+      var thirdScore = null;
+
+      for (var i = 0; i < sorted.length; i++) {
+        if (sorted[i].score < firstScore) {
+          secondScore = sorted[i].score;
+          break;
+        }
+      }
+      if (secondScore !== null) {
+        for (var j = 0; j < sorted.length; j++) {
+          if (sorted[j].score < secondScore) {
+            thirdScore = sorted[j].score;
+            break;
+          }
+        }
+      }
+
+      // Create bars
+      for (var k = 0; k < teams.length; k++) {
+        var team = teams[k];
+
+        var col = document.createElement("div");
+        col.className = "bar-column";
+
+        var bar = document.createElement("div");
+        bar.className = "bar";
+
+        // Top 3 colors
+        if (team.score === firstScore && firstScore > 0) {
+          bar.classList.add("gold");
+        } else if (secondScore !== null && team.score === secondScore && secondScore > 0) {
+          bar.classList.add("silver");
+        } else if (thirdScore !== null && team.score === thirdScore && thirdScore > 0) {
+          bar.classList.add("bronze");
+        }
+
+        var ratio = team.score / maxScore;
+        var heightPx = (team.score === 0)
+          ? minBarHeight
+          : minBarHeight + ratio * (maxBarHeight - minBarHeight);
+        bar.style.height = heightPx + "px";
+
+        var value = document.createElement("div");
+        value.className = "bar-value";
+        value.textContent = team.score;
+
+        var label = document.createElement("div");
+        label.className = "bar-label";
+        label.textContent = team.name;
+
+        bar.appendChild(value);
+        col.appendChild(bar);
+        col.appendChild(label);
+        chartBars.appendChild(col);
+      }
+
+      // Update total votes (ONLY +3 clicks)
+      totalVotesEl.textContent = totalTripleVotes;
+
+      // Update leader text
+      if (firstScore === 0) {
+        leaderText.textContent = "No votes yet";
+      } else {
+        var leaders = [];
+        for (var m = 0; m < sorted.length; m++) {
+          if (sorted[m].score === firstScore) {
+            leaders.push(sorted[m].name);
+          }
+        }
+        if (leaders.length === 1) {
+          leaderText.textContent = "Leading: " + leaders[0] + " (" + firstScore + ")";
+        } else {
+          leaderText.textContent = "Tied: " + leaders.join(", ") + " (" + firstScore + ")";
+        }
+      }
+    }
+
+    // ------------ RENDER LIST ------------
+    function renderList() {
+      teamList.innerHTML = "";
+
+      for (var i = 0; i < teams.length; i++) {
+        (function(i) {
+          var team = teams[i];
+
+          var row = document.createElement("div");
+          row.className = "team-row";
+
+          var rank = document.createElement("div");
+          rank.className = "rank";
+          rank.textContent = team.id + 1;
+
+          var nameInput = document.createElement("input");
+          nameInput.className = "name-input";
+          nameInput.value = team.name;
+          nameInput.onchange = function(e) {
+            var newName = e.target.value.replace(/^\s+|\s+$/g, "");
+            if (!newName) newName = "Team " + (team.id + 1);
+            team.name = newName;
+            renderChart();
+          };
+
+          var scorePill = document.createElement("div");
+          scorePill.className = "score-pill";
+          scorePill.textContent = team.score;
+
+          function updateScore(amount) {
+            // Only +3 increments the total vote counter
+            if (amount === 3) {
+              totalTripleVotes += 1;
+            }
+
+            team.score = Math.max(0, team.score + amount);
+            scorePill.textContent = team.score;
+            renderChart();
+          }
+
+          var btn1 = document.createElement("button");
+          btn1.className = "btn";
+          btn1.textContent = "+1";
+          btn1.onclick = function() { updateScore(1); };
+
+          var btn3 = document.createElement("button");
+          btn3.className = "btn";
+          btn3.textContent = "+3";
+          btn3.onclick = function() { updateScore(3); };
+
+          var btnMinus = document.createElement("button");
+          btnMinus.className = "btn minus";
+          btnMinus.textContent = "-1";
+          btnMinus.onclick = function() { updateScore(-1); };
+
+          row.appendChild(rank);
+          row.appendChild(nameInput);
+          row.appendChild(scorePill);
+          row.appendChild(btn1);
+          row.appendChild(btn3);
+          row.appendChild(btnMinus);
+
+          teamList.appendChild(row);
+        })(i);
+      }
+    }
+
+    // ------------ RESET ------------
+    resetBtn.onclick = function() {
+      for (var i = 0; i < teams.length; i++) {
+        teams[i].score = 0;
+      }
+      totalTripleVotes = 0;
+      renderList();
+      renderChart();
+    };
+
+    // Initial render
+    window.onload = function() {
+      renderList();
+      renderChart();
+    };
+
+    // Recalculate bar heights on resize
+    window.onresize = function() {
+      renderChart();
+    };
+  </script>
+</body>
+</html>
+
